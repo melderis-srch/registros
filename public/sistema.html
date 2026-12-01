@@ -167,7 +167,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .paper table{width:100%;border-collapse:collapse;table-layout:fixed}
 .prec td{font-size:11px}.prec .navy td{background:#283592;height:14px;border-color:#283592}.prec .sp td{border:0;height:10px}
 .prec .rr td{height:46px}.prec .w{white-space:normal}.prec .ft td{height:30px}.prec .c{text-align:center}
-.paper.prec td{border-color:#8f9bb3}.prec .peach td{text-align:center;background:#dde7f3;color:#1d2c7c;overflow:visible;white-space:normal;line-height:1.2;height:24px}
+.paper.prec td{border-color:#8f9bb3}.paper.prec tr.peach{background:none}.prec .peach td{text-align:center;background:#dde7f3;color:#1d2c7c;overflow:visible;white-space:normal;line-height:1.2;height:24px}
 .recform{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:end;margin:0 0 12px}.recform label{display:flex;flex-direction:column;font-size:12px;color:var(--muted,#667)}.recform input{font:inherit;padding:5px 8px;border:1px solid #ccd;border-radius:6px;min-width:120px}
 
 .paper td{border:1px solid #a9b3c6;padding:2px 4px;height:21px;vertical-align:middle;overflow:hidden;white-space:nowrap}
@@ -1399,7 +1399,7 @@ async function pdfDe(m, x){ if(m==="rcc") return pdfRCC(x); return pdfBlob(m==="
 async function pdfBlob(html, opt={}){
   const host=document.getElementById("offscreen"); host.innerHTML=html; const el=host.firstElementChild;
   await Promise.all([...el.querySelectorAll("img")].map(i=>i.complete?0:new Promise(ok=>i.onload=i.onerror=ok)));
-  const canvas=await html2canvas(el,{scale:3,backgroundColor:"#ffffff"});
+  const canvas=await html2canvas(el,{scale:4,backgroundColor:"#ffffff"});
   const carta=el.classList.contains("carta"), PW=carta?215.9:210, PH=carta?279.4:297;
   const pdf=new jspdf.jsPDF({unit:"mm",format:carta?"letter":"a4",orientation:"portrait"});
   let w=PW,h=canvas.height*w/canvas.width; if(h>PH){ h=PH; w=canvas.width*h/canvas.height; }
@@ -1762,8 +1762,8 @@ async function pdfHojas(htmls, opt={}){
   const pdf=new jspdf.jsPDF({unit:"mm",format:"a4",orientation:"portrait"}); const host=document.getElementById("offscreen");
   for(let i=0;i<htmls.length;i++){ host.innerHTML=htmls[i]; const el=host.firstElementChild;
     await Promise.all([...el.querySelectorAll("img")].map(im=>im.complete?0:new Promise(ok=>im.onload=im.onerror=ok)));
-    const canvas=await html2canvas(el,{scale:2.5,backgroundColor:"#ffffff"}); let w=210,h=canvas.height*w/canvas.width; if(h>297){ h=297; w=canvas.width*h/canvas.height; }
-    if(i) pdf.addPage(); pdf.addImage(canvas.toDataURL("image/jpeg",0.92),"JPEG",(210-w)/2,0,w,h); }
+    const canvas=await html2canvas(el,{scale:4,backgroundColor:"#ffffff"}); let w=210,h=canvas.height*w/canvas.width; if(h>297){ h=297; w=canvas.width*h/canvas.height; }
+    if(i) pdf.addPage(); pdf.addImage(canvas.toDataURL("image/jpeg",0.95),"JPEG",(210-w)/2,0,w,h); }
   host.innerHTML=""; if(opt.imprimir) pdf.autoPrint(); return pdf.output("blob"); }
 function nombreSgc(t,x){ return limpiaNombre(`${t.code} ${t.nom}${x?" "+(x.numero?x.numero.replace("/","-")+" ":"")+(x.fecha||x.fprev||x.nombre||x.codigo||"").replace(/\//g,"-"):""}`); }
 function nombrePlanilla(t){ return limpiaNombre(`${t.plan==="lista"||t.virtual?t.code:t.code2||t.code} ${t.nom} ${t.plan==="mes"?MESES[sgcMes]+" "+sgcAnio:t.plan==="anio"?sgcAnio:hoy().replace(/\//g,"-")}`); }
