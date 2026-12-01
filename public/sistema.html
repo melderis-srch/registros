@@ -170,7 +170,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .paper.prec td{border-color:#8f9bb3}.prec .peach td{text-align:center;background:#dde7f3;color:#1d2c7c;overflow:visible;white-space:normal;line-height:1.2;height:24px}
 .recform{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:end;margin:0 0 12px}.recform label{display:flex;flex-direction:column;font-size:12px;color:var(--muted,#667)}.recform input{font:inherit;padding:5px 8px;border:1px solid #ccd;border-radius:6px;min-width:120px}
 
-.paper td{border:1px solid #c9c9c9;padding:2px 4px;height:21px;vertical-align:middle;overflow:hidden;white-space:nowrap}
+.paper td{border:1px solid #a9b3c6;padding:2px 4px;height:21px;vertical-align:middle;overflow:hidden;white-space:nowrap}
 .paper .thick td{border-top:2px solid #111}
 .paper .b{font-weight:700}
 .paper .c{text-align:center}
@@ -199,7 +199,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .paper .ph::placeholder{color:#bbb}
 .paper.carta{width:816px;min-height:1056px;padding:46px 58px 40px;font:11px/1.2 Roboto, Arial, sans-serif}
 .carta table{border-top:4px solid #1d2c7c;border-bottom:4px solid #1d2c7c}
-.carta td{border:1px solid #dadada;height:18px;padding:1px 4px}
+.carta td{border:1px solid #b3bccd;height:18px;padding:1px 4px}
 .carta .k td{border-color:#9a9a9a}
 .carta .thick td{border-top:1.5px solid #111}
 .carta .hdr td{height:48px;border-color:#111}
@@ -208,12 +208,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .carta .form{font-size:11px}
 .carta .gap td{height:5px;border-left:0;border-right:0}
 .carta .pr td{height:15.5px}
-.carta .pr td:first-child{border-right-color:#dadada}
+.carta .pr td:first-child{border-right-color:#b3bccd}
 .carta .peach td{background:#dde7f3;height:17px;border-color:#111}
 .carta .ds td{height:16px}
 .carta .ob td:first-child{font-size:10px}
 .carta .ob td{height:18px;border-top:1px solid #111;border-bottom:1px solid #111;white-space:normal}
-.carta .sg td{height:16.4px;border-color:#e3e3e3}
+.carta .sg td{height:16.4px;border-color:#c5ccd9}
 .carta .foot td{height:20px;border-color:#111;font-size:10px}
 .carta .foot .ev{font-size:9px;line-height:1.35}
 .paper .del{border:0;background:none;color:#b42318;cursor:pointer;font-size:13px;padding:0 2px}
@@ -739,7 +739,7 @@ function paperRem(x, edit){
       <td class="c">${v(`i.${i}.marca`,s.marca,"c")}</td><td class="c">${v(`i.${i}.cajas`,s.cajas,"c")}</td></tr>`; }
   return `<div class="paper"><table>
     <colgroup><col style="width:15%"><col style="width:14%"><col style="width:14%"><col style="width:14%"><col style="width:14%"><col style="width:16%"><col style="width:13%"></colgroup>
-    <tr class="hdr thick"><td colspan="3"><img src="${LOGO}" alt="Surchérie"></td><td colspan="3" class="tit">REMITO DE TRANSPORTE</td><td class="form">FORM PG 19-01<br>REV 3</td></tr>
+    <tr class="hdr thick"><td colspan="3"><img src="${LOGO}" alt="Surchérie"></td><td colspan="3" class="tit">REMITO DE TRANSPORTE</td><td class="form" style="white-space:nowrap;font-size:12px">FORM PG 19-01<br>REV 3</td></tr>
     <tr class="gap"><td colspan="7"></td></tr>
     <tr class="thick"><td class="b">N° REMITO:</td><td>${v("numero",x.numero)}</td><td></td><td class="b">EMISIÓN:</td><td>${v("emision",x.emision,"","dd/mm/aaaa")}</td><td colspan="2" class="small wrapc">CUIT ${EMPRESA.cuit}<br>GLN ${EMPRESA.gln}</td></tr>
     <tr><td colspan="7" class="small">${EMPRESA.dir} · Tel ${EMPRESA.tel} · ${EMPRESA.email}</td></tr>
