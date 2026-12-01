@@ -108,3 +108,14 @@ test('calendarProxy devuelve los eventos del calendario CX SURCHERIE con la form
   assert.equal(r.events[1].colorId, '5', 'amarillo = suspendida');
   assert.throws(() => ctx.calendarProxy('list_events', { calendarId: 'otro@group.calendar.google.com' }), /no tiene permiso/);
 });
+
+test('sheetsProxy inserta filas (para sumar cirugías del calendario a la planilla)', () => {
+  const { ctx, libros } = entorno({ catalogo: [['P1', 'Tornillo', 'NOVAX', '', 'https://docs.google.com/spreadsheets/d/KX1_______________________/edit', 'Tornillos']] });
+  libros['KX1_______________________'] = libros.KX1; libros.KX1.id = 'KX1_______________________';
+  const ins = [];
+  const orig = ctx.SpreadsheetApp.openById;
+  ctx.SpreadsheetApp.openById = (id) => { const l = orig(id); l.getSheets = () => [{ getSheetId: () => 7, getName: () => 'Tornillos', insertRowsAfter: (a, n) => ins.push([a, n]) }]; return l; };
+  ctx.sheetsProxy('insert_dimension', { spreadsheetId: 'KX1_______________________', sheetId: 7, dimension: 'ROWS', startIndex: 10, endIndex: 13 });
+  assert.deepEqual(ins, [[10, 3]]);
+  assert.throws(() => ctx.sheetsProxy('insert_dimension', { spreadsheetId: 'KX1_______________________', sheetId: 7, dimension: 'COLUMNS', startIndex: 1, endIndex: 2 }), /Solo se pueden insertar filas/);
+});

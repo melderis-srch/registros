@@ -179,6 +179,16 @@ function sheetsProxy(tool, input) {
     appdbLog_('planilla: agregar', ss.getName() + ' ' + sh.getName() + ' (' + pv.length + ' filas)');
     return { updates: { updatedRows: pv.length } };
   }
+  if (tool === 'insert_dimension') {
+    if (input.dimension !== 'ROWS') throw new Error('Solo se pueden insertar filas');
+    var hoja = ss.getSheets().filter(function (h) { return h.getSheetId() === Number(input.sheetId); })[0];
+    if (!hoja) throw new Error('No existe la pestaña ' + input.sheetId);
+    var n = Number(input.endIndex) - Number(input.startIndex);
+    if (!(n > 0 && n <= 200)) throw new Error('Cantidad de filas inválida');
+    if (Number(input.startIndex) > 0) hoja.insertRowsAfter(Number(input.startIndex), n); else hoja.insertRowsBefore(1, n);
+    appdbLog_('planilla: insertar filas', ss.getName() + ' ' + hoja.getName() + ' (' + n + ' filas en ' + (Number(input.startIndex) + 1) + ')');
+    return { replies: [{}] };
+  }
   throw new Error('Herramienta de planillas no disponible: ' + tool);
 }
 

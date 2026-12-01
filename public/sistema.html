@@ -1935,7 +1935,7 @@ function renderHoy(){
     <div class="colA">
      <section class="card" id="cal"><h3><span>Agenda quirúrgica · ${MESES[calMes]} ${calAnio}</span>
        <span class="grp0"><button class="btn small" data-act="calMov" data-d="-1" aria-label="Mes anterior">‹</button><button class="btn small" data-act="calHoy">Hoy</button><button class="btn small" data-act="calMov" data-d="1" aria-label="Mes siguiente">›</button>
-       <button class="btn small" data-act="traerAgenda" title="Trae las cirugías del calendario CX SURCHERIE (y los N° de RCC de la planilla de seguimiento)">Actualizar agenda</button></span></h3>
+       <button class="btn small" data-act="traerAgenda" title="Trae las cirugías del calendario CX SURCHERIE, agrega a la planilla de seguimiento las que falten y toma de ahí los N° de RCC">Actualizar agenda</button></span></h3>
        ${calendario(cx)}
        <p class="leyenda"><span class="cx fut">Programada</span><span class="cx ok">RCC completo</span><span class="cx warn">Faltan datos</span><span class="cx rev">A revisar</span><span class="cx sus">Suspendida</span>${AGENDA.leido?`<span class="hint">Agenda ${AGENDA.fuente==="calendario"?"del calendario CX SURCHERIE":"de la planilla de seguimiento"}, actualizada el ${esc(AGENDA.leido)}</span>`:`<span class="hint">La agenda se trae sola del calendario CX SURCHERIE al abrir la app.</span>`}</p>
        ${calSel?detalleDia(cx):""}
@@ -1998,10 +1998,13 @@ function eventoCx(ev){
   const st=ev.start||{}; const iso=String(st.dateTime||st.date||"").slice(0,10); const m=iso.match(/^(\d{4})-(\d{2})-(\d{2})$/); if(!m) return null;
   const fecha=`${m[3]}/${m[2]}/${m[1]}`;
   const L=String(ev.summary||"").split(/\n+/).map(x=>x.trim()).filter(Boolean); if(!L.length) return null;
-  const pac=L[0].replace(/^\d{1,2}\/\d{1,2}(\/\d{2,4})?\s*/,"").replace(/^(pte|pac|paciente)\.?\s*:?\s*/i,"").trim();
+  // la línea del paciente es la que dice "pte"/"paciente"; si ninguna lo dice, no es una cirugía (recordatorios, entregas, etc.)
+  const ip=L.findIndex(x=>/(^|\s)(pte|pac|paciente)\.?(\s|:|$)/i.test(x)); if(ip<0) return null;
+  const pac=L[ip].replace(/^.*?(^|\s)(pte|pac|paciente)\.?\s*:?\s*/i,"").trim(); if(!pac) return null;
   let medico="", inst="", cir=""; const resto=[];
-  L.slice(1).forEach(x=>{ if(!medico&&/^dr[a]?\.?\s/i.test(x)) medico=x.replace(/^dr[a]?\.?\s*/i,"").trim();
-    else if(!inst&&/(h(osp)?i?tal|hosp\.?|sanatorio|cl[ií]nica|centro|instituto|policl|maternidad|cemafe|iapos)/i.test(x)) inst=x;
+  L.forEach((x,i)=>{ if(i===ip) return; if(i<ip&&/^\d{1,2}\/\d{1,2}|^cx\b/i.test(x)) return;
+    if(!medico&&/^dr[a]?\.?\s/i.test(x)) medico=x.replace(/^dr[a]?\.?\s*/i,"").trim();
+    else if(!inst&&/(h(osp)?i?tal|hosp\.?|sanatorio|cl[ií]nica|centro|instituto|policl|maternidad|cemafe)/i.test(x)) inst=x;
     else if(!cir) cir=x; else resto.push(x); });
   return {fecha, paciente:pac, cir, medico, inst, nota:resto.join(" · "), susp:String(ev.colorId||"")==="5", ev:ev.id, rcc:"", remito:""};
 }
@@ -2012,6 +2015,34 @@ async function eventosCx(desde, hasta){
     tok=p.nextPageToken||""; if(!tok) break; }
   return out;
 }
+// ---- calendario → planilla Seguimiento de cirugías (pestaña Cirugias) ----
+const SEG_HOJA_ID=1629035072;
+function titulo(s){ return String(s||"").toLowerCase().replace(/(^|[\s,(\/-])([a-záéíóúñü])/g,(m,a,b)=>a+b.toUpperCase()).replace(/\s+/g," ").trim(); }
+function lev(a,b){ const m=a.length,n=b.length; if(Math.abs(m-n)>2) return 9; let p=Array.from({length:n+1},(_,j)=>j);
+  for(let i=1;i<=m;i++){ const c=[i]; for(let j=1;j<=n;j++) c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1)); p=c; } return p[n]; }
+function parecidas(a,b){ return a===b || (a.length>=6&&b.length>=6&&lev(a,b)<=2) || (a.length>=4&&b.length>=4&&lev(a,b)<=1); }
+function comunes(p,q){ const A=palabras(p), B=palabras(q); return A.filter(w=>B.some(v=>parecidas(w,v))).length; }
+function filaCal(c){ const notas=(c.nota||"").split(" · ").filter(Boolean);
+  const os=notas.find(x=>!/^\d|mandar|llevar|avisar|confirm|hs\b|\bh\b/i.test(x))||"";
+  const resto=notas.filter(x=>x!==os);
+  return ["", c.fecha, titulo(c.medico), titulo(c.paciente), titulo(c.inst), (c.susp?"SUSPENDIDA - ":"")+c.cir, titulo(os), "", "Cargado desde calendario"+(resto.length?" ("+resto.join(", ")+")":"")]; }
+// filas: valores de Cirugias!A1:I (fila 1 = índice 0). Devuelve qué agregar y qué cambió de fecha.
+function compararCalPlanilla(cal, filas, desde){
+  const seg=filas.map((v,i)=>({fila:i+1, rcc:String(v[0]||"").trim(), fecha:String(v[1]||"").trim(), paciente:String(v[3]||"").trim()})).filter(x=>x.paciente);
+  const nuevos=[], cambios=[];
+  cal.forEach(c=>{ const d=parseF(c.fecha); if(!d||d<desde||!c.paciente) return;
+    const mismoDia=seg.filter(s=>{ const x=parseF(s.fecha); return x&&+x===+d&&comunes(c.paciente,s.paciente)>=1; });
+    if(mismoDia.length) return;
+    const otro=seg.filter(s=>{ const x=parseF(s.fecha); return (!x||Math.abs(x-d)<=120*864e5)&&comunes(c.paciente,s.paciente)>=2; });
+    if(otro.length){ const s=otro[otro.length-1]; cambios.push({fila:s.fila, rcc:s.rcc, paciente:s.paciente, de:s.fecha||"sin fecha", a:c.fecha}); return; }
+    nuevos.push(c); });
+  nuevos.sort((a,b)=>parseF(a.fecha)-parseF(b.fecha));
+  return {nuevos, cambios};
+}
+// dónde insertar: justo después de la última fila con datos antes de "SIN FECHA"; si no está ese título, al final
+function lugarInsercion(filas){ const sf=filas.findIndex(v=>/sin fecha/i.test(String(v[0]||"")));
+  const tope=sf>=0?sf:filas.length; let k=tope; while(k>0&&!(filas[k-1]||[]).some(x=>String(x).trim())) k--; return {idx:k, conTitulo:sf>=0}; }
+
 let agendaCorriendo=false;
 async function traerAgenda(btn, silencioso){
   if(!mcp){ if(!silencioso) aviso("Esta página no tiene acceso a Google Calendar ni Google Sheets. Conectalos para traer la agenda."); return; }
@@ -2019,9 +2050,18 @@ async function traerAgenda(btn, silencioso){
   const tx=btn&&btn.textContent; if(btn){ btn.disabled=true; btn.textContent="Leyendo…"; }
   const desde=addDias(hoyD(),-120), hasta=addDias(hoyD(),120); let cal=null, seg=[], errCal="", errSeg="";
   try{ cal=(await eventosCx(desde,hasta)).map(eventoCx).filter(Boolean); } catch(e){ errCal=errTxtCal(e); }
-  try{ const p=await gs("get_values",{spreadsheetId:SEG_ID, range:"Cirugias!A2:H"}); const vals=p.values||p.valueRange?.values||[];
-    vals.forEach(v=>{ const f=String(v[1]||"").trim(); const d=parseF(f); if(!d||d<desde) return; seg.push({rcc:String(v[0]||"").trim(), fecha:fmt(d), medico:String(v[2]||"").trim(), paciente:String(v[3]||"").trim(), inst:String(v[4]||"").trim(), cir:String(v[5]||"").trim(), remito:String(v[7]||"").trim()}); }); }
+  let filasSeg=null, agregadas=[], revisar=[];
+  try{ const p=await gs("get_values",{spreadsheetId:SEG_ID, range:"Cirugias!A1:I"}); filasSeg=p.values||p.valueRange?.values||[];
+    filasSeg.forEach(v=>{ const f=String(v[1]||"").trim(); const d=parseF(f); if(!d||d<desde) return; seg.push({rcc:String(v[0]||"").trim(), fecha:fmt(d), medico:String(v[2]||"").trim(), paciente:String(v[3]||"").trim(), inst:String(v[4]||"").trim(), cir:String(v[5]||"").trim(), remito:String(v[7]||"").trim()}); }); }
   catch(e){ errSeg=errTxt(e); }
+  // las cirugías del calendario que no están en la planilla se agregan (sin N° de RCC, para numerarlas ahí)
+  if(cal&&filasSeg&&filasSeg.length>3){
+    try{ const cmp=compararCalPlanilla(cal, filasSeg, addDias(hoyD(),-45)); revisar=cmp.cambios.filter(c=>!c.rcc);
+      if(cmp.nuevos.length){ const {idx}=lugarInsercion(filasSeg), n=cmp.nuevos.length;
+        await gs("insert_dimension",{spreadsheetId:SEG_ID, sheetId:SEG_HOJA_ID, dimension:"ROWS", startIndex:idx, endIndex:idx+n, inheritFromBefore:true});
+        await gs("update_values",{spreadsheetId:SEG_ID, range:`Cirugias!A${idx+1}:I${idx+n}`, values:cmp.nuevos.map(filaCal)});
+        agregadas=cmp.nuevos; } }
+    catch(e){ aviso("No pude agregar las cirugías del calendario a la planilla: "+errTxt(e)); } }
   try{
     if(!cal&&!seg.length) throw new Error(`calendario: ${errCal}${errSeg?" · planilla: "+errSeg:""}`);
     let rows;
@@ -2033,6 +2073,8 @@ async function traerAgenda(btn, silencioso){
     const n={rows, fuente:cal?"calendario":"planilla", leido:hoy()+" "+pad(new Date().getHours())+":"+pad(new Date().getMinutes()), ts:Date.now(), por:sgcYo()};
     await db.doc("meta/agenda").set(n); AGENDA=n; const camb=seg.length?await sincronizarNumeros(seg):[]; if(mod==="hoy"&&!hoyPanel) renderMain();
     if(camb.length) aviso(`Números de RCC actualizados desde la planilla: ${camb.join(" · ")}`,"ok");
+    if(agregadas.length) aviso(`Agregué ${agregadas.length} cirugía${agregadas.length>1?"s":""} del calendario a la planilla de seguimiento (sin N° de RCC): ${agregadas.map(c=>c.fecha.slice(0,5)+" "+titulo(c.paciente)).join(" · ")}`,"ok");
+    if(revisar.length&&!silencioso) aviso(`En el calendario cambió la fecha de: ${revisar.map(c=>`${c.paciente} (planilla ${c.de}, calendario ${c.a}, fila ${c.fila})`).join(" · ")}. No la cambié en la planilla: revisala.`);
     if(!silencioso){ const fut=rows.filter(r=>parseF(r.fecha)>=hoyD()&&!r.susp).length, su=rows.filter(r=>r.susp).length;
       aviso(cal?`Agenda actualizada desde el calendario CX SURCHERIE: ${rows.length} cirugías, ${fut} programadas desde hoy${su?`, ${su} suspendidas`:""}.${errSeg?" (No pude leer la planilla para los N° de RCC: "+errSeg+")":""}`
                :`No pude leer el calendario (${errCal}); usé la planilla de seguimiento: ${rows.length} cirugías.`, cal?"ok":undefined); } }

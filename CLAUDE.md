@@ -40,7 +40,7 @@ Navegador: public/sistema.html + public/sistema-puente.js
 
 ## Comandos
 
-- `npm install`, `npm test` (node:test; 25 pruebas, incluye `tests/appdb.test.mjs` que corre AppDB.gs con dobles de SpreadsheetApp/DriveApp), `npm run build`.
+- `npm install`, `npm test` (node:test; 26 pruebas, incluye `tests/appdb.test.mjs` que corre AppDB.gs con dobles de SpreadsheetApp/DriveApp), `npm run build`.
 - Demo sin planillas: `DEMO=1 npm run dev`.
 - Apps Script: `npx @google/clasp login` y luego `npx @google/clasp push` (usa `.clasp.json`, `rootDir: gas`). Después hay que crear una **nueva versión** de la implementación web existente (la URL `/exec` no cambia).
 - Vercel: `npx vercel` / `npx vercel --prod`. Las variables de entorno están en `.env.example`.
