@@ -2039,6 +2039,10 @@ function compararCalPlanilla(cal, filas, desde){
   nuevos.sort((a,b)=>parseF(a.fecha)-parseF(b.fecha));
   return {nuevos, cambios};
 }
+// zona de cirugías sin N° (entre la última con RCC y "SIN FECHA"): la nueva va después de la última con fecha menor o igual
+function posicionPorFecha(filas, d){ const {idx}=lugarInsercion(filas); let ini=0;
+  for(let i=0;i<idx;i++) if(/^\d{3}-\d+/.test(String((filas[i]||[])[0]||"").trim())) ini=i+1;
+  let pos=ini; for(let i=ini;i<idx;i++){ const x=parseF(String((filas[i]||[])[1]||"").trim()); if(x&&x<=d) pos=i+1; } return pos; }
 // dónde insertar: justo después de la última fila con datos antes de "SIN FECHA"; si no está ese título, al final
 function lugarInsercion(filas){ const sf=filas.findIndex(v=>/sin fecha/i.test(String(v[0]||"")));
   const tope=sf>=0?sf:filas.length; let k=tope; while(k>0&&!(filas[k-1]||[]).some(x=>String(x).trim())) k--; return {idx:k, conTitulo:sf>=0}; }
@@ -2057,10 +2061,11 @@ async function traerAgenda(btn, silencioso){
   // las cirugías del calendario que no están en la planilla se agregan (sin N° de RCC, para numerarlas ahí)
   if(cal&&filasSeg&&filasSeg.length>3){
     try{ const cmp=compararCalPlanilla(cal, filasSeg, addDias(hoyD(),-45)); revisar=cmp.cambios.filter(c=>!c.rcc);
-      if(cmp.nuevos.length){ const {idx}=lugarInsercion(filasSeg), n=cmp.nuevos.length;
-        await gs("insert_dimension",{spreadsheetId:SEG_ID, sheetId:SEG_HOJA_ID, dimension:"ROWS", startIndex:idx, endIndex:idx+n, inheritFromBefore:true});
-        await gs("update_values",{spreadsheetId:SEG_ID, range:`Cirugias!A${idx+1}:I${idx+n}`, values:cmp.nuevos.map(filaCal)});
-        agregadas=cmp.nuevos; } }
+      if(cmp.nuevos.length){ // cada una va en su lugar por fecha; se insertan de abajo hacia arriba para no correr las posiciones
+        const plan=cmp.nuevos.map(c=>({c, pos:posicionPorFecha(filasSeg, parseF(c.fecha))})).sort((x,y)=>(y.pos-x.pos)||(parseF(y.c.fecha)-parseF(x.c.fecha)));
+        for(const {c,pos} of plan){
+          await gs("insert_dimension",{spreadsheetId:SEG_ID, sheetId:SEG_HOJA_ID, dimension:"ROWS", startIndex:pos, endIndex:pos+1, inheritFromBefore:true});
+          await gs("update_values",{spreadsheetId:SEG_ID, range:`Cirugias!A${pos+1}:I${pos+1}`, values:[filaCal(c)]}); agregadas.push(c); } } }
     catch(e){ aviso("No pude agregar las cirugías del calendario a la planilla: "+errTxt(e)); } }
   try{
     if(!cal&&!seg.length) throw new Error(`calendario: ${errCal}${errSeg?" · planilla: "+errSeg:""}`);
