@@ -2039,10 +2039,9 @@ function compararCalPlanilla(cal, filas, desde){
   nuevos.sort((a,b)=>parseF(a.fecha)-parseF(b.fecha));
   return {nuevos, cambios};
 }
-// zona de cirugías sin N° (entre la última con RCC y "SIN FECHA"): la nueva va después de la última con fecha menor o igual
-function posicionPorFecha(filas, d){ const {idx}=lugarInsercion(filas); let ini=0;
-  for(let i=0;i<idx;i++) if(/^\d{3}-\d+/.test(String((filas[i]||[])[0]||"").trim())) ini=i+1;
-  let pos=ini; for(let i=ini;i<idx;i++){ const x=parseF(String((filas[i]||[])[1]||"").trim()); if(x&&x<=d) pos=i+1; } return pos; }
+// la lista (con y sin N° de RCC) va por fecha: la nueva va después de la última fila con fecha menor o igual, antes de "SIN FECHA"
+function posicionPorFecha(filas, d){ const {idx}=lugarInsercion(filas); let pos=idx;
+  for(let i=idx-1;i>=0;i--){ const x=parseF(String((filas[i]||[])[1]||"").trim()); if(x&&x<=d){ pos=i+1; break; } } return pos; }
 // dónde insertar: justo después de la última fila con datos antes de "SIN FECHA"; si no está ese título, al final
 function lugarInsercion(filas){ const sf=filas.findIndex(v=>/sin fecha/i.test(String(v[0]||"")));
   const tope=sf>=0?sf:filas.length; let k=tope; while(k>0&&!(filas[k-1]||[]).some(x=>String(x).trim())) k--; return {idx:k, conTitulo:sf>=0}; }
