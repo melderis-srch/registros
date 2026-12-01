@@ -207,3 +207,24 @@ function driveProxy(tool, input) {
   }
   throw new Error('Herramienta de Drive no disponible: ' + tool);
 }
+
+
+// ---------------- calendario CX SURCHERIE (solo lectura) ----------------
+// Devuelve los eventos con la misma forma que el conector Google Calendar (list_events), para que la página no cambie.
+var CAL_PERMITIDOS = ['kkc9bubd5jgo56c2avjevn32h0@group.calendar.google.com'];
+function calendarProxy(tool, input) {
+  input = input || {};
+  if (tool !== 'list_events') throw new Error('Herramienta de Calendar no disponible: ' + tool);
+  if (CAL_PERMITIDOS.indexOf(input.calendarId) < 0) throw new Error('Ese calendario no tiene permiso');
+  var cal = CalendarApp.getCalendarById(input.calendarId);
+  if (!cal) throw new Error('La cuenta del Apps Script no tiene acceso al calendario CX SURCHERIE (compartilo con esa cuenta)');
+  var desde = new Date(String(input.startTime).slice(0, 19)), hasta = new Date(String(input.endTime).slice(0, 19));
+  var tz = Session.getScriptTimeZone();
+  var evs = cal.getEvents(desde, hasta).map(function (ev) {
+    var allDay = ev.isAllDayEvent(), ini = allDay ? ev.getAllDayStartDate() : ev.getStartTime();
+    var st = allDay ? { date: Utilities.formatDate(ini, tz, 'yyyy-MM-dd') } : { dateTime: Utilities.formatDate(ini, tz, "yyyy-MM-dd'T'HH:mm:ssXXX") };
+    var color = ev.getColor();
+    return { id: ev.getId(), status: 'confirmed', summary: ev.getTitle(), start: st, colorId: color ? String(color) : '' };
+  });
+  return { events: evs };
+}

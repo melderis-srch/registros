@@ -190,7 +190,7 @@ var ACCIONES = {
   diag: 'diag', diagKardex: 'diagKardex', kardexEncuesta: 'kardexEncuesta',
   // AppDB.gs: sistema web (sistema.html)
   dbTodo: 'dbTodo', dbCambios: 'dbCambios', dbSet: 'dbSet', dbDelete: 'dbDelete', dbImportar: 'dbImportar',
-  sheetsProxy: 'sheetsProxy', driveProxy: 'driveProxy'
+  sheetsProxy: 'sheetsProxy', driveProxy: 'driveProxy', calendarProxy: 'calendarProxy'
 };
 
 function doPost(e) {

@@ -93,7 +93,7 @@
   // ---------------- planillas y Drive ----------------
   var mcp = {
     callTool: async function (server, tool, input) {
-      var accion = /Sheets/i.test(server) ? 'sheetsProxy' : /Drive/i.test(server) ? 'driveProxy' : '';
+      var accion = /Sheets/i.test(server) ? 'sheetsProxy' : /Drive/i.test(server) ? 'driveProxy' : /Calendar/i.test(server) ? 'calendarProxy' : '';
       if (!accion) throw { code: 'not_in_manifest', message: 'Servicio no disponible: ' + server };
       return { payload: await api(accion, [tool, input]) };
     },

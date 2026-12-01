@@ -93,3 +93,18 @@ test('planillas: solo las del sistema y las del kardex del catálogo', () => {
   const v = ctx.sheetsProxy('get_values', { spreadsheetId: 'KX1_______________________', range: "'Tornillos'!A1:C" }).values;
   assert.deepEqual(JSON.parse(JSON.stringify(v)), [['a', 'b'], ['1', 'X'], ['3', '4', '5']]);
 });
+
+test('calendarProxy devuelve los eventos del calendario CX SURCHERIE con la forma del conector', () => {
+  const { ctx } = entorno();
+  const CX = 'kkc9bubd5jgo56c2avjevn32h0@group.calendar.google.com';
+  const ev = (t, ini, color) => ({ getId: () => 'id-' + t, getTitle: () => t, isAllDayEvent: () => false, getStartTime: () => ini, getColor: () => color || '' });
+  ctx.Session = { getScriptTimeZone: () => 'America/Argentina/Buenos_Aires' };
+  ctx.Utilities = { formatDate: (d, tz, f) => (f === 'yyyy-MM-dd' ? d.toISOString().slice(0, 10) : d.toISOString().slice(0, 19) + '-03:00') };
+  ctx.CalendarApp = { getCalendarById: (id) => (id === CX ? { getEvents: () => [ev('02/12 pte Perez\nVtp', new Date('2026-12-02T11:00:00Z')), ev('03/12 pte Gomez', new Date('2026-12-03T11:00:00Z'), '5')] } : null) };
+  const r = ctx.calendarProxy('list_events', { calendarId: CX, startTime: '2026-11-01T00:00:00', endTime: '2026-12-31T00:00:00' });
+  assert.equal(r.events.length, 2);
+  assert.equal(r.events[0].summary, '02/12 pte Perez\nVtp');
+  assert.match(r.events[0].start.dateTime, /^2026-12-02T/);
+  assert.equal(r.events[1].colorId, '5', 'amarillo = suspendida');
+  assert.throws(() => ctx.calendarProxy('list_events', { calendarId: 'otro@group.calendar.google.com' }), /no tiene permiso/);
+});

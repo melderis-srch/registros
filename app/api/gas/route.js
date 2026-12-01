@@ -10,7 +10,7 @@ const PERMITIDAS = new Set([
   'getPendientes', 'getStock', 'kardexSync', 'darBajaConsumo', 'guardarLotes', 'getReposicion', 'pasarAOC',
   'getGestion', 'getMovimientos', 'reingresarKardex',
   // sistema web (public/sistema.html)
-  'dbTodo', 'dbCambios', 'dbSet', 'dbDelete', 'sheetsProxy', 'driveProxy',
+  'dbTodo', 'dbCambios', 'dbSet', 'dbDelete', 'sheetsProxy', 'driveProxy', 'calendarProxy',
 ]);
 
 export async function POST(req) {
